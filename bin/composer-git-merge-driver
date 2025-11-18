@@ -10,6 +10,12 @@ define('JSON_ENCODE_OPTIONS', JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_
 reset($argv);
 // next skips first argv element
 next($argv);
+if (current($argv) == '--always-conflict-on-merge') {
+	$always_conflict_on_merge = true;
+	next($argv);
+} else {
+	$always_conflict_on_merge = false;
+}
 $arg_ancestor = current($argv);
 $arg_ours = next($argv);
 $arg_theirs = next($argv);
@@ -254,4 +260,4 @@ if (count($conflicts)) {
 file_put_contents($arg_ours, $merged . "\n");
 
 // determine exit status based on whether there were conflicts
-exit(count($conflicts) ? 1 : 0);
+exit($always_conflict_on_merge || count($conflicts) ? 1 : 0);
