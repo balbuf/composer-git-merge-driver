@@ -5,22 +5,37 @@
 define('CONFLICT_PLACEHOLDER', '=c=o=n=f=(\d+)=l=i=c=t=');
 // options for json encode
 define('JSON_ENCODE_OPTIONS', JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+
+// Read arguments in order of %O %A %B %L %P
+reset($argv);
+// next skips first argv element
+next($argv);
+$arg_ancestor = current($argv);
+$arg_ours = next($argv);
+$arg_theirs = next($argv);
+$arg_markersize = next($argv);
+$arg_pathname = next($argv);
+
 // file states
-$states = ['ancestor', 'ours', 'theirs'];
+$states = [
+	'ancestor' => $arg_ancestor,
+	'ours' => $arg_ours,
+	'theirs' => $arg_theirs,
+];
 // unique object that represents a void
 $void = (object) [];
 // conflicts we have identified
 $conflicts = [];
 // length for conflict marker (<<<)
-$markerLen = $argv[4];
+$markerLen = $arg_markersize;
 // are we working with the lock file?
-$isLock = basename(strtolower($argv[5])) === 'composer.lock';
+$isLock = basename(strtolower($arg_pathname)) === 'composer.lock';
 // indentation type to use
 $indentation = $defaultIndentation = '    ';
 
 // grab the contents of each file state
-foreach ($states as $i => $state) {
-	$contents = file_get_contents($argv[$i + 1]);
+foreach ($states as $state => $statepath) {
+	$contents = file_get_contents($statepath);
 
 	// use our file to base the indentation off of;
 	// we ignore the possibility of indentation style changes
@@ -59,7 +74,7 @@ function merge($ancestor, $ours, $theirs) {
 	// reconcile each key
 	foreach ($keys as $key) {
 		// get the value of this key from each state
-		foreach ($states as $state) {
+		foreach ($states as $state => $_) {
 			${rtrim($state, 's') . 'Value'} = is_array($$state) && array_key_exists($key, $$state) ? ${$state}[$key] : $void;
 		}
 
@@ -144,7 +159,7 @@ if ($isLock) {
 	// @todo handle alias property as well
 	$packageKeys = ['packages', 'packages-dev'];
 
-	foreach ($states as $state) {
+	foreach ($states as $state => $_) {
 		// ensure we don't get a conflict on the content hash
 		${$state}['content-hash'] = null;
 
@@ -236,7 +251,7 @@ if (count($conflicts)) {
 }
 
 // update the file
-file_put_contents($argv[2], $merged . "\n");
+file_put_contents($arg_ours, $merged . "\n");
 
 // determine exit status based on whether there were conflicts
 exit(count($conflicts) ? 1 : 0);
